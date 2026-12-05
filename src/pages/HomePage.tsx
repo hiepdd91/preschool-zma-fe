@@ -1,68 +1,112 @@
 import React from 'react';
-import { Page, Icon, useSnackbar } from 'zmp-ui';
-import { configAppView, showOAWidget } from 'zmp-sdk';
+import { Page, Icon } from 'zmp-ui';
+import { showOAWidget } from 'zmp-sdk';
 import { useNavigate } from 'react-router-dom';
-import { navigateForward } from '@/utils/navigation';
-import { PATHS } from '@/constants/paths';
-import { useNews, useVideos } from '@/features/home/home.query';
+import ChildSwitcher from '@/components/ChildSwitcher';
+import ShortcutGrid, { Shortcut } from '@/components/ShortcutGrid';
+import SectionTitle from '@/components/SectionTitle';
+import AnnouncementItem from '@/components/AnnouncementItem';
+import StatusBadge from '@/components/StatusBadge';
+import { navigateForward, navigateTab } from '@/utils/navigation';
+import { PATHS, announcementPath, feePath } from '@/constants/paths';
+import { useMe } from '@/features/me/me.query';
+import { useSelectedChild } from '@/features/me/selected-child';
+import {
+  useAnnouncements,
+  useUnreadAnnouncementCount,
+} from '@/features/announcements/announcements.query';
+import { useAttendances } from '@/features/attendance/attendance.query';
+import { ATTENDANCE_LABELS } from '@/features/attendance/attendance.labels';
+import { useComments } from '@/features/comments/comments.query';
+import { useInvoices } from '@/features/invoices/invoices.query';
+import { isWeekend, toISODate, toMonthKey, today } from '@/lib/date';
+import { formatVND } from '@/lib/money';
+import { chatOnZalo } from '@/lib/zalo';
 
-import logoImg from '@/assets/logo.png';
-import bannerImg from '@/assets/banner.png';
+const TodayCard: React.FC = () => {
+  const navigate = useNavigate();
+  const { child } = useSelectedChild();
+  const date = toISODate(today());
+  const { data: attendances = [] } = useAttendances(child?.id, toMonthKey(today()));
+  const { data: comments = [] } = useComments(child?.id, date, date);
+  const attendance = attendances.find((a) => a.date === date);
+  const comment = comments[0];
 
-import iconTuVan from '@/assets/icons/All shortcut/icon-shortcut-counseling.svg';
-import iconTraCuu from '@/assets/icons/All shortcut/icon-shortcut-lookup.png';
-import iconXeBus from '@/assets/icons/All shortcut/icon-shortcut-bus.png';
-import iconGiaoTrinh from '@/assets/icons/All shortcut/icon-shortcut-textbook.png';
-import iconTatCa from '@/assets/icons/icon-apps.png';
+  return (
+    <div className="bg-white rounded-xl p-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-title-md font-medium text-primary">Hôm nay của bé</span>
+        {attendance ? (
+          <StatusBadge
+            tone={
+              attendance.status === 'present'
+                ? 'success'
+                : attendance.status === 'excused'
+                  ? 'warning'
+                  : 'danger'
+            }
+          >
+            {ATTENDANCE_LABELS[attendance.status]}
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone="neutral">
+            {isWeekend(today()) ? 'Cuối tuần' : 'Chưa điểm danh'}
+          </StatusBadge>
+        )}
+      </div>
+      <div
+        onClick={() => navigateForward(navigate, PATHS.COMMENTS)}
+        className="bg-surface rounded-lg p-3 flex gap-2 cursor-pointer"
+      >
+        <Icon icon="zi-quote" size={20} className="text-brand shrink-0" />
+        <span className="text-body-md text-secondary line-clamp-3">
+          {comment
+            ? comment.content
+            : 'Cô chưa gửi nhận xét hôm nay. Nhận xét thường có vào cuối buổi chiều.'}
+        </span>
+      </div>
+    </div>
+  );
+};
 
-import utilLichHoc from '@/assets/icons/icon-calendar.png';
-import utilGiaoTrinh from '@/assets/icons/icon-school-board.png';
-import utilLichThi from '@/assets/icons/icon-shopping-list.png';
-import utilHocBong from '@/assets/icons/icon-graduate-cap.png';
-import utilTaiLieu from '@/assets/icons/icon-book-open.png';
-import utilXeBus from '@/assets/icons/icon-school-bus.png';
-import utilNghienCuu from '@/assets/icons/icon-microscope.png';
-import utilCuocThi from '@/assets/icons/icon-medal.png';
+const UnpaidBanner: React.FC = () => {
+  const navigate = useNavigate();
+  const { child } = useSelectedChild();
+  const { data: invoices = [] } = useInvoices(child?.id);
+  const unpaid = invoices.filter((i) => i.status === 'unpaid');
+  if (unpaid.length === 0) return null;
+  const total = unpaid.reduce((sum, i) => sum + i.total, 0);
 
-import cardTraCuuHoSo from '@/assets/icons/icon-research.png';
-import cardThongBao from '@/assets/icons/icon-diploma.png';
-
-import listGioiThieu from '@/assets/icons/icon-agenda.png';
-import listDangKy from '@/assets/icons/icon-student.png';
-
-interface MenuItem {
-  id: number;
-  label: string;
-  icon: string;
-}
-interface Utility {
-  id: number;
-  title: string;
-  icon: string;
-}
+  return (
+    <div
+      onClick={() =>
+        unpaid.length === 1
+          ? navigateForward(navigate, feePath(unpaid[0].id))
+          : navigateTab(navigate, 'home', 'fees')
+      }
+      className="bg-warning/10 border border-warning/30 rounded-xl p-4 flex items-center gap-3 cursor-pointer"
+    >
+      <Icon icon="zi-warning-circle" className="text-[#b8740a] shrink-0" />
+      <div className="flex flex-col flex-1">
+        <span className="text-body-lg font-medium text-primary">Cần đóng {formatVND(total)}</span>
+        <span className="text-body-md text-meta">{unpaid.map((i) => i.title).join(', ')}</span>
+      </div>
+      <Icon icon="zi-chevron-right" size={16} className="text-muted" />
+    </div>
+  );
+};
 
 const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const { openSnackbar } = useSnackbar();
-  const showComingSoon = (): void => {
-    openSnackbar({ text: 'Chức năng nhà phát triển tự tích hợp sau.', type: 'info', duration: 1500 });
-  };
-  const [utilitiesExpanded, setUtilitiesExpanded] = React.useState<boolean>(true);
-  const { data: newsItems = [] } = useNews();
-  const { data: videoItems = [] } = useVideos();
-
-  React.useEffect(() => {
-    configAppView({
-      headerColor: '#ffffff',
-      headerTextColor: 'black',
-      actionBar: { hide: true },
-    }).catch(() => {});
-  }, []);
+  const { data: me } = useMe();
+  const { child } = useSelectedChild();
+  const { data: announcements = [] } = useAnnouncements();
+  const unread = useUnreadAnnouncementCount();
 
   React.useEffect(() => {
     showOAWidget({
       id: 'oaWidget',
-      guidingText: 'Quan tâm OA để nhận các chương trình đặc quyền ưu đãi',
+      guidingText: 'Quan tâm OA để nhận thông báo của nhà trường qua Zalo',
       color: '#0068FF',
       paddingTop: '12px',
       paddingBottom: '12px',
@@ -71,241 +115,83 @@ const HomePage: React.FC = () => {
       fontFamily: 'Roboto',
       fontSize: '15px',
       lineHeight: '20px',
-    });
+    }).catch(() => {});
   }, []);
 
-  const menuItems: MenuItem[] = [
-    { id: 1, label: 'Tư vấn', icon: iconTuVan },
-    { id: 2, label: 'Tra cứu', icon: iconTraCuu },
-    { id: 3, label: 'Xe bus', icon: iconXeBus },
-    { id: 4, label: 'Giáo trình', icon: iconGiaoTrinh },
-    { id: 5, label: 'Tất cả', icon: iconTatCa },
-  ];
-
-  const utilities: Utility[] = [
-    { id: 1, title: 'Lịch học', icon: utilLichHoc },
-    { id: 2, title: 'Giáo trình', icon: utilGiaoTrinh },
-    { id: 3, title: 'Lịch thi', icon: utilLichThi },
-    { id: 4, title: 'Học bổng', icon: utilHocBong },
-    { id: 5, title: 'Tài liệu', icon: utilTaiLieu },
-    { id: 6, title: 'Xe bus', icon: utilXeBus },
-    { id: 7, title: 'Nghiên cứu', icon: utilNghienCuu },
-    { id: 8, title: 'Cuộc thi', icon: utilCuocThi },
+  const teacher = child?.teachers[0];
+  const shortcuts: Shortcut[] = [
+    {
+      key: 'announcements',
+      label: 'Thông báo',
+      icon: 'zi-notif',
+      color: '#0068ff',
+      badge: unread,
+      onClick: () => navigateTab(navigate, 'home', 'announcements'),
+    },
+    {
+      key: 'leave',
+      label: 'Xin nghỉ',
+      icon: 'zi-calendar',
+      color: '#f97316',
+      onClick: () => navigateForward(navigate, PATHS.LEAVE_REQUESTS),
+    },
+    {
+      key: 'attendance',
+      label: 'Điểm danh',
+      icon: 'zi-check-circle',
+      color: '#12aa52',
+      onClick: () => navigateForward(navigate, PATHS.ATTENDANCE),
+    },
+    {
+      key: 'comments',
+      label: 'Nhận xét',
+      icon: 'zi-note',
+      color: '#8b5cf6',
+      onClick: () => navigateForward(navigate, PATHS.COMMENTS),
+    },
+    {
+      key: 'fees',
+      label: 'Học phí',
+      icon: 'zi-qrline',
+      color: '#e5383b',
+      onClick: () => navigateTab(navigate, 'home', 'fees'),
+    },
+    {
+      key: 'contact',
+      label: 'Nhắn cô',
+      icon: 'zi-chat',
+      color: '#0ea5e9',
+      onClick: () => teacher && chatOnZalo(teacher.phone),
+    },
   ];
 
   return (
     <Page className="bg-surface">
-      {/* Content */}
-      <div className="px-4 pt-3 pb-20 flex flex-col gap-3">
-        {/* Banner */}
-        <div className="w-full h-42.5 rounded-lg overflow-hidden">
-          <img src={bannerImg} alt="banner" className="w-full h-full object-cover" />
-        </div>
+      <div className="px-4 pt-3 pb-24 flex flex-col gap-3">
+        {me && (
+          <span className="text-body-md text-meta px-1">
+            Xin chào phụ huynh <span className="font-medium text-primary">{me.guardian.name}</span>
+          </span>
+        )}
+        <ChildSwitcher variant="card" />
+        <TodayCard />
+        <UnpaidBanner />
+        <ShortcutGrid items={shortcuts} />
 
-        {/* Search Bar */}
-        <div className="flex flex-row items-center py-2 pl-4 pr-2 gap-2 bg-white rounded-[30px]">
-          <Icon icon="zi-search" size={24} style={{ color: '#a9adb2', flexShrink: 0 }} />
-          <input
-            type="text"
-            placeholder="Tìm nội dung"
-            className="flex-1 border-none outline-none bg-transparent text-body-lg text-primary p-0 placeholder:text-icon"
-          />
-        </div>
-
-        {/* Top Menu Grid */}
-        <div className="bg-white rounded-lg py-3 px-2 flex flex-row items-center justify-between">
-          {menuItems.map((item) => (
-            <div
-              key={item.id}
-              onClick={
-                item.label === 'Tất cả'
-                  ? () => navigateForward(navigate, PATHS.SHORTCUTS)
-                  : showComingSoon
-              }
-              className="w-14.5 flex flex-col items-center gap-2 cursor-pointer"
-            >
-              <div className="w-13 h-13 min-w-13 rounded-xl bg-icon-bg flex items-center justify-center">
-                <img src={item.icon} alt={item.label} className="w-7 h-7 object-contain" />
-              </div>
-              <span className="text-body-sm text-secondary text-center">{item.label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Featured Cards */}
-        <div className="flex flex-row gap-3">
-          <div onClick={showComingSoon} className="flex-1 bg-white rounded-xl p-3 flex flex-col gap-3 cursor-pointer">
-            <img src={cardTraCuuHoSo} alt="Tra cứu hồ sơ" className="w-8 h-8 object-contain" />
-            <div className="flex flex-col gap-1">
-              <span className="font-bold text-body-lg text-dark">Tra cứu hồ sơ</span>
-              <span className="text-body-sm text-muted">Hồ sơ, điểm</span>
-            </div>
-          </div>
-          <div onClick={showComingSoon} className="flex-1 bg-white rounded-xl p-3 flex flex-col gap-3 cursor-pointer">
-            <img src={cardThongBao} alt="Thông báo" className="w-8 h-8 object-contain" />
-            <div className="flex flex-col gap-1">
-              <span className="font-bold text-body-lg text-dark">Thông báo</span>
-              <span className="text-body-sm text-muted">Thông báo của trường</span>
-            </div>
-          </div>
-        </div>
-
-        {/* OA Widget */}
         <div id="oaWidget" />
 
-        {/* Tiện ích Section */}
-        <div
-          className={`bg-white rounded-lg flex flex-col items-center ${utilitiesExpanded ? 'pb-5' : ''}`}
-        >
-          <div
-            onClick={() => setUtilitiesExpanded(!utilitiesExpanded)}
-            className="flex flex-row items-center justify-between px-4 py-3 w-full cursor-pointer"
-          >
-            <span className="text-title-md font-medium text-primary leading-5.5">Tiện ích</span>
-            <Icon
-              icon={utilitiesExpanded ? 'zi-chevron-up' : 'zi-chevron-down'}
-              size={16}
-              style={{ color: '#999' }}
-            />
-          </div>
-
-          {utilitiesExpanded && (
-            <div className="flex flex-col gap-3 w-full items-center">
-              {/* Row 1 */}
-              <div className="flex flex-row justify-between items-start px-1 w-full h-21">
-                {utilities.slice(0, 4).map((util) => (
-                  <div
-                    key={util.id}
-                    onClick={
-                      util.title === 'Lịch học'
-                        ? () => navigateForward(navigate, PATHS.SCHEDULE)
-                        : showComingSoon
-                    }
-                    className="w-21.5 flex flex-col items-center gap-2 p-1 cursor-pointer"
-                  >
-                    <div className="w-13 h-13 min-w-13 rounded-xl bg-icon-bg flex items-center justify-center">
-                      <img src={util.icon} alt={util.title} className="w-7 h-7 object-contain" />
-                    </div>
-                    <span className="text-body-sm text-primary text-center leading-4">
-                      {util.title}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {/* Row 2 */}
-              <div className="flex flex-row justify-between items-start px-1 w-full h-21">
-                {utilities.slice(4, 8).map((util) => (
-                  <div key={util.id} onClick={showComingSoon} className="w-21.5 flex flex-col items-center gap-2 p-1 cursor-pointer">
-                    <div className="w-13 h-13 min-w-13 rounded-xl bg-icon-bg flex items-center justify-center">
-                      <img src={util.icon} alt={util.title} className="w-7 h-7 object-contain" />
-                    </div>
-                    <span className="text-body-sm text-primary text-center leading-4">
-                      {util.title}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* List Section */}
-        <div className="bg-white rounded-xl shadow-[0px_2px_0px_0px_rgba(0,0,0,0.02)] overflow-hidden py-3 flex flex-col gap-3">
-          <div onClick={showComingSoon} className="bg-white px-3 py-2 flex items-center cursor-pointer">
-            <div className="flex flex-row items-center gap-3 flex-1">
-              <img
-                src={listGioiThieu}
-                alt="Giới thiệu"
-                className="w-6 h-6 object-contain shrink-0"
-              />
-              <div className="flex flex-col gap-1 flex-1 min-w-0">
-                <span className="font-medium text-body-lg text-dark leading-5">Giới thiệu</span>
-                <span className="text-body-md text-meta leading-4.5 truncate">
-                  Thông tin tổng thể về trường
-                </span>
-              </div>
-              <Icon icon="zi-chevron-right" size={16} style={{ color: '#999', flexShrink: 0 }} />
-            </div>
-          </div>
-          <div onClick={showComingSoon} className="bg-white px-3 py-2 flex items-center cursor-pointer">
-            <div className="flex flex-row items-center gap-3 flex-1">
-              <img
-                src={listDangKy}
-                alt="Đăng ký tuyển sinh"
-                className="w-6 h-6 object-contain shrink-0"
-              />
-              <div className="flex flex-col gap-1 flex-1 min-w-0">
-                <span className="font-medium text-body-lg text-dark leading-5">
-                  Đăng ký tuyển sinh
-                </span>
-                <span className="text-body-md text-meta leading-4.5 truncate">
-                  Tuyển sinh đại học cao đẳng 2025
-                </span>
-              </div>
-              <Icon icon="zi-chevron-right" size={16} style={{ color: '#999', flexShrink: 0 }} />
-            </div>
-          </div>
-        </div>
-
-        {/* Tin tức Section */}
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-row justify-between items-center px-1">
-            <span className="text-title-md font-medium text-secondary">Tin tức</span>
-            <div onClick={showComingSoon} className="flex flex-row items-center gap-1 cursor-pointer">
-              <span className="text-body-sm text-muted">Xem tất cả</span>
-              <Icon icon="zi-chevron-right" size={13} style={{ color: '#999' }} />
-            </div>
-          </div>
-          {newsItems.map((news) => (
-            <div
-              key={news.id}
-              onClick={() =>
-                navigateForward(navigate, PATHS.NEWS_DETAIL, { title: news.title, img: news.img })
-              }
-              className="bg-white rounded-lg p-4 flex flex-row gap-4 items-center cursor-pointer"
-            >
-              <div
-                className="w-20.5 h-20.5 rounded-lg bg-[#f0f0f0] shrink-0 bg-cover bg-center"
-                style={{ backgroundImage: `url(${news.img})` }}
-              />
-              <div className="flex-1 flex flex-col gap-2 min-w-0">
-                <span className="font-medium text-body-md text-secondary leading-4.5 line-clamp-2">
-                  {news.title}
-                </span>
-                <span className="text-body-sm text-muted line-clamp-2">{news.desc}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Video Section */}
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-row justify-between items-center px-1">
-            <span className="text-title-md font-medium text-secondary">Video</span>
-            <div onClick={showComingSoon} className="flex flex-row items-center gap-1 cursor-pointer">
-              <span className="text-body-sm text-muted">Xem tất cả</span>
-              <Icon icon="zi-chevron-right" size={13} style={{ color: '#999' }} />
-            </div>
-          </div>
-          <div className="flex flex-row overflow-x-auto pb-1">
-            {videoItems.map((video) => (
-              <div
-                key={video.id}
-                className="w-33 h-49.5 rounded-xl relative overflow-hidden mr-3 shrink-0 bg-contain bg-no-repeat bg-center bg-black"
-                style={{ backgroundImage: `url(${video.img})` }}
-              >
-                <div className="absolute bottom-0 left-0 right-0 h-12.5 bg-linear-to-t from-black/60 to-transparent flex items-end p-2">
-                  <div className="text-white text-caption flex items-center gap-1">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" />
-                    </svg>
-                    <span>{video.views}</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <SectionTitle
+          title="Thông báo mới"
+          actionLabel="Xem tất cả"
+          onAction={() => navigateTab(navigate, 'home', 'announcements')}
+        />
+        {announcements.slice(0, 3).map((a) => (
+          <AnnouncementItem
+            key={a.id}
+            item={a}
+            onClick={() => navigateForward(navigate, announcementPath(a.id))}
+          />
+        ))}
       </div>
     </Page>
   );

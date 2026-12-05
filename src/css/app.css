@@ -9,8 +9,13 @@
 
 /* ========== Design Tokens ========== */
 @theme {
-  /* Brand */
+  /* Brand — mỗi trường có thể đổi màu này khi build */
   --color-brand: #0064f0;
+
+  /* Status */
+  --color-success: #12aa52;
+  --color-warning: #f5a623;
+  --color-danger: #e5383b;
 
   /* Text tokens */
   --color-primary: #141415;
@@ -103,15 +108,4 @@
   right: 0;
   height: env(safe-area-inset-bottom, 0px);
   background-color: #ffffff;
-}
-
-/* ========== Form Select — valid state ========== */
-/* CSS pseudo-class combinator, not expressible with Tailwind alone */
-.scholarship-select {
-  appearance: none;
-  -webkit-appearance: none;
-  color: #a9adb2;
-}
-.scholarship-select:valid {
-  color: #141415;
 }
