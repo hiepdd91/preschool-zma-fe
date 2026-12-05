@@ -73,3 +73,20 @@ export const UserNavIcon: React.FC<NavIconProps> = ({ active, size = 24 }) => (
     />
   </svg>
 );
+
+export const CheckNavIcon: React.FC<NavIconProps> = ({ active, size = 24 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M8 2.25a.75.75 0 0 1 .75.75v1h6.5V3a.75.75 0 0 1 1.5 0v1h.75A3.5 3.5 0 0 1 21 7.5v10a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 17.5v-10A3.5 3.5 0 0 1 6.5 4h.75V3A.75.75 0 0 1 8 2.25Zm8.03 8.78a.75.75 0 0 0-1.06-1.06l-4.22 4.22-1.72-1.72a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.06 0l4.75-4.75Z"
+      fill={color(active)}
+    />
+  </svg>
+);

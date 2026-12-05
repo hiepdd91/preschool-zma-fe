@@ -10,8 +10,10 @@ export interface Shortcut {
   onClick: () => void;
 }
 
-const ShortcutGrid: React.FC<{ items: Shortcut[] }> = ({ items }) => (
-  <div className="bg-white rounded-xl py-4 px-2 grid grid-cols-3 gap-y-4">
+const ShortcutGrid: React.FC<{ items: Shortcut[]; columns?: 3 | 4 }> = ({ items, columns = 3 }) => (
+  <div
+    className={`bg-white rounded-xl py-4 px-2 grid gap-y-4 ${columns === 4 ? 'grid-cols-4' : 'grid-cols-3'}`}
+  >
     {items.map((item) => (
       <div
         key={item.key}

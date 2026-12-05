@@ -82,7 +82,7 @@ const UnpaidBanner: React.FC = () => {
       onClick={() =>
         unpaid.length === 1
           ? navigateForward(navigate, feePath(unpaid[0].id))
-          : navigateTab(navigate, 'home', 'fees')
+          : navigateTab(navigate, PATHS.FEES)
       }
       className="bg-warning/10 border border-warning/30 rounded-xl p-4 flex items-center gap-3 cursor-pointer"
     >
@@ -126,7 +126,7 @@ const HomePage: React.FC = () => {
       icon: 'zi-notif',
       color: '#0068ff',
       badge: unread,
-      onClick: () => navigateTab(navigate, 'home', 'announcements'),
+      onClick: () => navigateTab(navigate, PATHS.ANNOUNCEMENTS),
     },
     {
       key: 'leave',
@@ -154,7 +154,7 @@ const HomePage: React.FC = () => {
       label: 'Học phí',
       icon: 'zi-qrline',
       color: '#e5383b',
-      onClick: () => navigateTab(navigate, 'home', 'fees'),
+      onClick: () => navigateTab(navigate, PATHS.FEES),
     },
     {
       key: 'contact',
@@ -183,7 +183,7 @@ const HomePage: React.FC = () => {
         <SectionTitle
           title="Thông báo mới"
           actionLabel="Xem tất cả"
-          onAction={() => navigateTab(navigate, 'home', 'announcements')}
+          onAction={() => navigateTab(navigate, PATHS.ANNOUNCEMENTS)}
         />
         {announcements.slice(0, 3).map((a) => (
           <AnnouncementItem

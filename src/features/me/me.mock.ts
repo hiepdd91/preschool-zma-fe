@@ -2,12 +2,6 @@ import type { Me } from './me.types';
 
 export const meMock: Me = {
   guardian: { id: 1, name: 'Nguyễn Thu Hà', phone: '0912345678' },
-  school: {
-    name: 'Trường Mầm non Hoa Sen',
-    address: '12 Nguyễn Văn Cừ, Long Biên, Hà Nội',
-    hotline: '0243 875 1234',
-    logoUrl: null,
-  },
   children: [
     {
       id: 1,

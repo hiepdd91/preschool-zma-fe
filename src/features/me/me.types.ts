@@ -13,13 +13,6 @@ export interface Child {
   teachers: Teacher[];
 }
 
-export interface School {
-  name: string;
-  address: string;
-  hotline: string;
-  logoUrl: string | null;
-}
-
 export interface Guardian {
   id: number;
   name: string;
@@ -28,6 +21,5 @@ export interface Guardian {
 
 export interface Me {
   guardian: Guardian;
-  school: School;
   children: Child[];
 }

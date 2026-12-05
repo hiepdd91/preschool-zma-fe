@@ -2,17 +2,28 @@
 
 Zalo Mini App dành cho phụ huynh trong hệ thống quản lý trường mầm non (đa trường: mỗi trường có Mini App và Zalo OA riêng). Backend nằm ở repo [`preschool-zma-be`](https://github.com/hiepdd91/preschool-zma-be); Mini App gọi API JSON dưới `/api/app` bằng bearer token.
 
+## Vai trò và đăng nhập
+
+App mở được khi chưa đăng nhập. Khách xem giới thiệu trường, các khối lớp, liên hệ, và có nút "Đăng nhập bằng Zalo".
+
+Đăng nhập: Zalo (`getAccessToken` → `POST /auth/zalo`) → chia sẻ số điện thoại (`getPhoneNumber` → `POST /auth/phone`). Backend khớp số với danh sách của trường và trả về vai trò:
+
+| Số điện thoại là | Vào |
+| --- | --- |
+| Chỉ phụ huynh | Màn phụ huynh |
+| Chỉ giáo viên | Màn giáo viên |
+| Cả hai | Màn chọn vai trò; đổi lại được ở Tài khoản |
+| Không có trong danh sách | Màn "chưa có trong danh sách", vẫn dùng như khách |
+
+Phiên đăng nhập (token, vai trò, vai trò đang dùng) lưu trong `localStorage`, xem `src/features/auth/session.tsx`. Khi chạy dữ liệu mẫu, màn đăng nhập có ô chọn tình huống để xem đủ các nhánh.
+
 ## Màn hình
 
-| Màn hình | Đường dẫn | Nội dung |
+| Vai trò | Tab | Màn khác |
 | --- | --- | --- |
-| Trang chủ (tab) | `/` | Chọn bé, điểm danh và nhận xét hôm nay, khoản cần đóng, lối tắt, thông báo mới |
-| Thông báo (tab) | `/announcements`, `/announcements/:id` | Hộp thông báo, lọc chưa đọc; mở chi tiết là đã đọc; ảnh và file đính kèm |
-| Học phí (tab) | `/fees`, `/fees/:id` | Khoản phải đóng và đã đóng; chi tiết khoản mục, mã VietQR, sao chép số tài khoản và nội dung |
-| Tài khoản (tab) | `/account` | Phụ huynh, các con, cô giáo (nhắn Zalo riêng), thông tin trường |
-| Xin nghỉ | `/leave-requests`, `/leave-requests/new` | Danh sách đơn và trạng thái; tạo đơn (từ ngày, đến ngày, lý do) |
-| Điểm danh | `/attendance` | Lịch tháng có màu theo trạng thái, tổng số ngày |
-| Nhận xét | `/comments` | Nhận xét hằng ngày của cô, xem thêm các ngày trước |
+| Khách | Trang chủ (giới thiệu trường), Tài khoản | Đăng nhập, xác nhận số điện thoại, chưa có trong danh sách, chọn vai trò |
+| Phụ huynh | Trang chủ, Thông báo, Học phí, Tài khoản | Chi tiết thông báo, chi tiết khoản thu (VietQR), xin nghỉ, điểm danh theo tháng, nhận xét |
+| Giáo viên | Trang chủ (lớp hôm nay), Điểm danh, Thông báo đã gửi, Tài khoản | Duyệt đơn nghỉ, nhận xét cả lớp, gửi thông báo (cả lớp hoặc chọn bé) |
 
 Phụ huynh không nhắn tin với giáo viên trong app; nút "Nhắn cô" mở Zalo cá nhân của cô.
 
@@ -28,7 +39,7 @@ Hiện các màn hình chạy bằng dữ liệu mẫu (`src/features/*/*.mock.t
 | `*.service.ts` | Chọn mock hay API thật theo `VITE_USE_MOCK` |
 | `*.query.ts` | Hook TanStack Query dùng trong màn hình |
 
-Đường dẫn API ở `src/constants/endpoints.ts`. Khi backend có API, đặt `VITE_USE_MOCK=false` trong `.env`. Chưa làm: đăng nhập bằng Zalo và xin số điện thoại (`/auth/zalo`, `/auth/phone`), màn hình "số điện thoại chưa có trong danh sách của trường".
+Đường dẫn API ở `src/constants/endpoints.ts`. Phần phụ huynh theo design doc; các API sau là đề xuất, backend chưa có: `GET /school` (thông tin công khai), vai trò trong kết quả `/auth/*`, `POST /auth/logout`, và nhóm `/teacher/*` (lớp, điểm danh, nhận xét, đơn nghỉ, thông báo). Khi backend sẵn sàng, đặt `VITE_USE_MOCK=false` trong `.env`.
 
 ## Bắt đầu nhanh
 
@@ -46,13 +57,14 @@ Chạy ngoài Zalo (trình duyệt thường) thì icon của ZaUI tải từ CD
 
 ```
 src/
-├── components/   # Header, ChildSwitcher, ShortcutGrid, StatusBadge, NavIcons...
-├── constants/    # endpoints.ts (API), paths.ts (route, tab)
-├── features/     # me, announcements, leave-requests, attendance, comments, invoices
+├── components/   # Header, ChildSwitcher, ClassSwitcher, ShortcutGrid, StatusBadge, NavIcons...
+├── constants/    # endpoints.ts (API), paths.ts (route)
+├── features/     # auth (phiên, vai trò), school, me, announcements, leave-requests,
+│                 # attendance, comments, invoices, teacher
 ├── lib/          # api (Axios), mock, date, money, zalo (mở Zalo, gọi điện, sao chép)
-├── pages/        # Các màn hình
+├── pages/        # guest/, auth/, guardian/, teacher/, AccountPage dùng chung
 ├── utils/        # navigation.ts: điều hướng có hiệu ứng trượt
-└── app.tsx       # Routes, thanh tab, QueryClientProvider, bé đang chọn
+└── app.tsx       # Routes theo vai trò, thanh tab của từng vai trò, các provider
 ```
 
 ## Triển khai

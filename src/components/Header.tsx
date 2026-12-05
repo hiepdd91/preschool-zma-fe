@@ -2,7 +2,7 @@ import React from 'react';
 import { Icon } from 'zmp-ui';
 import { useNavigate } from 'react-router-dom';
 import { navigateBack } from '@/utils/navigation';
-import { useMe } from '@/features/me/me.query';
+import { useSchool } from '@/features/school/school.query';
 import SchoolLogo from '@/components/SchoolLogo';
 
 type HeaderProps =
@@ -12,15 +12,15 @@ type HeaderProps =
 
 const Header: React.FC<HeaderProps> = (props) => {
   const navigate = useNavigate();
-  const { data: me } = useMe();
+  const { data: school } = useSchool();
 
   return (
     <div className="z-10 bg-white shrink-0">
       {props.variant === 'logo' && (
         <div className="flex items-center gap-2 h-12 px-3">
-          <SchoolLogo url={me?.school.logoUrl} name={me?.school.name} size={28} />
+          <SchoolLogo url={school?.logoUrl} name={school?.name} size={28} />
           <span className="font-semibold text-title-lg text-primary truncate">
-            {me?.school.name ?? ''}
+            {school?.name ?? ''}
           </span>
         </div>
       )}

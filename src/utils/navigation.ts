@@ -1,7 +1,4 @@
 import { NavigateFunction } from 'react-router-dom';
-import { TAB_PATHS, TabKey } from '@/constants/paths';
-
-const TAB_ORDER: Record<TabKey, number> = { home: 0, announcements: 1, fees: 2, account: 3 };
 
 // Module-level direction store — allows navigate(-1) to carry direction without state
 let _direction: 'forward' | 'backward' = 'forward';
@@ -21,19 +18,18 @@ export function navigateBack(navigate: NavigateFunction): void {
   navigate(-1);
 }
 
+/** Chuyển tab: trượt theo thứ tự tab, thay thế lịch sử để nút quay lại không đi qua các tab. */
 export function navigateTab(
   navigate: NavigateFunction,
-  currentTab: string,
-  targetTab: string
+  path: string,
+  direction: 'forward' | 'backward' = 'forward'
 ): void {
-  if (currentTab === targetTab) return;
-
-  const path = TAB_PATHS[targetTab as TabKey];
-  if (!path) return;
-
-  const currentIdx = TAB_ORDER[currentTab as TabKey] ?? 0;
-  const targetIdx = TAB_ORDER[targetTab as TabKey] ?? 0;
-  _direction = targetIdx > currentIdx ? 'forward' : 'backward';
-
+  _direction = direction;
   navigate(path, { replace: true });
+}
+
+/** Về trang chủ sau đăng nhập, đăng xuất hoặc đổi vai trò: xoá lịch sử để không quay lại màn cũ. */
+export function navigateHome(navigate: NavigateFunction): void {
+  _direction = 'backward';
+  navigate('/', { replace: true });
 }
