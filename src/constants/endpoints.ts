@@ -1,5 +1,5 @@
-// Đường dẫn tính từ /api/app. Phần phụ huynh theo design doc của backend;
-// phần trường công khai, đăng nhập theo vai trò và giáo viên là đề xuất, backend chưa có.
+// Đường dẫn tính từ /api/app. Backend đã có: trường công khai, đăng nhập, /me và /teacher/*.
+// Chưa có: xin nghỉ, điểm danh, nhận xét, thông báo, học phí của phụ huynh (xem VITE_MOCK_PARENT).
 export const ENDPOINTS = {
   SCHOOL: '/school',
   AUTH_ZALO: '/auth/zalo',

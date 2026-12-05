@@ -10,10 +10,11 @@ export interface AuthUser {
  * và giáo viên của trường: roles rỗng sau khi đã có số nghĩa là số đó chưa có trong danh sách.
  */
 export interface AuthResult {
-  token: string;
+  /** null khi cần số điện thoại, hoặc số đã chia sẻ chưa có trong danh sách của trường. */
+  token: string | null;
   needsPhone: boolean;
   roles: Role[];
-  user: AuthUser;
+  user: AuthUser | null;
 }
 
 export interface Session {

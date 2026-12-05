@@ -3,6 +3,7 @@ import { Page, Icon, useSnackbar } from 'zmp-ui';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import { navigateHome } from '@/utils/navigation';
+import { apiErrorMessage } from '@/lib/api';
 import { useSession } from '@/features/auth/session';
 import { sharePhoneNumber } from '@/features/auth/auth.service';
 import { routeAfterAuth } from '@/features/auth/after-auth';
@@ -17,8 +18,11 @@ const LoginPhonePage: React.FC = () => {
     setLoading(true);
     try {
       routeAfterAuth(navigate, await sharePhoneNumber(), applyAuth);
-    } catch {
-      openSnackbar({ text: 'Bạn cần đồng ý chia sẻ số điện thoại để tiếp tục.', type: 'error' });
+    } catch (error) {
+      openSnackbar({
+        text: apiErrorMessage(error, 'Bạn cần đồng ý chia sẻ số điện thoại để tiếp tục.'),
+        type: 'error',
+      });
     } finally {
       setLoading(false);
     }

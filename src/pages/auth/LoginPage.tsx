@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
 import SchoolLogo from '@/components/SchoolLogo';
 import { USE_MOCK } from '@/lib/mock';
+import { apiErrorMessage } from '@/lib/api';
 import { useSchool } from '@/features/school/school.query';
 import { useSession } from '@/features/auth/session';
 import { loginWithZalo } from '@/features/auth/auth.service';
@@ -36,8 +37,11 @@ const LoginPage: React.FC = () => {
     try {
       setMockScenario(scenario);
       routeAfterAuth(navigate, await loginWithZalo(), applyAuth);
-    } catch {
-      openSnackbar({ text: 'Chưa đăng nhập được, bạn thử lại nhé.', type: 'error' });
+    } catch (error) {
+      openSnackbar({
+        text: apiErrorMessage(error, 'Chưa đăng nhập được, bạn thử lại nhé.'),
+        type: 'error',
+      });
     } finally {
       setLoading(false);
     }
