@@ -3,6 +3,7 @@ import { ENDPOINTS } from '@/constants/endpoints';
 import type {
   ClassAttendance,
   ClassAttendanceSheet,
+  ClassChild,
   ClassComment,
   LeaveReview,
   NewAnnouncement,
@@ -11,7 +12,15 @@ import type {
   TeacherLeaveRequest,
 } from './teacher.types';
 
-export const fetchClasses = () => api.get<TeacherClass[]>(ENDPOINTS.TEACHER_CLASSES);
+type ClassResponse = Omit<TeacherClass, 'children'> & {
+  children: (Omit<ClassChild, 'gender' | 'guardianName' | 'guardianPhone'> & {
+    gender: ClassChild['gender'] | null;
+    guardianName: string | null;
+    guardianPhone: string | null;
+  })[];
+};
+
+export const fetchClasses = () => api.get<ClassResponse[]>(ENDPOINTS.TEACHER_CLASSES);
 
 export const fetchClassAttendances = (classId: number, date: string) =>
   api.get<ClassAttendanceSheet>(ENDPOINTS.TEACHER_ATTENDANCES(classId), { params: { date } });

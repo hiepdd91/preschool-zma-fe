@@ -1,10 +1,10 @@
-import { USE_MOCK, delay } from '@/lib/mock';
+import { USE_MOCK_PARENT, delay } from '@/lib/mock';
 import { fetchLeaveRequests, postLeaveRequest } from './leave-requests.api';
 import { leaveRequestsMock } from './leave-requests.mock';
 import type { LeaveRequest, NewLeaveRequest } from './leave-requests.types';
 
 export const getLeaveRequests = async (childId: number): Promise<LeaveRequest[]> => {
-  if (USE_MOCK) return delay(leaveRequestsMock.filter((r) => r.childId === childId));
+  if (USE_MOCK_PARENT) return delay(leaveRequestsMock.filter((r) => r.childId === childId));
   const { data } = await fetchLeaveRequests(childId);
   return data;
 };
@@ -13,7 +13,7 @@ export const createLeaveRequest = async (
   childId: number,
   body: NewLeaveRequest
 ): Promise<LeaveRequest> => {
-  if (USE_MOCK) {
+  if (USE_MOCK_PARENT) {
     const created: LeaveRequest = {
       ...body,
       id: Math.max(0, ...leaveRequestsMock.map((r) => r.id)) + 1,

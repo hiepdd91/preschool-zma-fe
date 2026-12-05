@@ -32,7 +32,15 @@ import type {
 export const getClasses = async (): Promise<TeacherClass[]> => {
   if (USE_MOCK) return delay(classesMock);
   const { data } = await fetchClasses();
-  return data;
+  return data.map((c) => ({
+    ...c,
+    children: c.children.map((child) => ({
+      ...child,
+      gender: child.gender ?? 'male',
+      guardianName: child.guardianName ?? '',
+      guardianPhone: child.guardianPhone ?? '',
+    })),
+  }));
 };
 
 export const getClassAttendances = async (

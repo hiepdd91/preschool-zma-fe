@@ -29,7 +29,11 @@ Phụ huynh không nhắn tin với giáo viên trong app; nút "Nhắn cô" m�
 
 ## Dữ liệu mẫu và API
 
-Hiện các màn hình chạy bằng dữ liệu mẫu (`src/features/*/*.mock.ts`). Mỗi tính năng có 5 file:
+Đăng nhập (`/auth/zalo`, `/auth/phone`, `/auth/logout`), thông tin trường (`GET /school?app_id=`) và toàn bộ phần giáo viên (`/teacher/*`) đã gọi backend thật. Mini App gửi `app_id` lấy từ `getAppInfo()`; `/auth/phone` gửi lại `access_token` cùng `code` từ `getPhoneNumber()` vì backend không giữ phiên tạm.
+
+Phần phụ huynh (`/me`, xin nghỉ, điểm danh, nhận xét, thông báo, học phí) vẫn dùng dữ liệu mẫu vì backend chưa có API (riêng `/me` đã có nhưng khác dạng dữ liệu). Chỉ cần đặt `VITE_MOCK_PARENT=false` khi backend sẵn sàng; `VITE_USE_MOCK=true` đưa cả app về dữ liệu mẫu.
+
+Backend trả JSON snake_case, `src/lib/api.ts` tự đổi sang camelCase khi nhận và ngược lại khi gửi (`src/lib/case.ts`), và có `apiErrorMessage` để hiện câu lỗi tiếng Việt của backend. Mỗi tính năng có 5 file:
 
 | File | Vai trò |
 | --- | --- |
@@ -39,7 +43,7 @@ Hiện các màn hình chạy bằng dữ liệu mẫu (`src/features/*/*.mock.t
 | `*.service.ts` | Chọn mock hay API thật theo `VITE_USE_MOCK` |
 | `*.query.ts` | Hook TanStack Query dùng trong màn hình |
 
-Đường dẫn API ở `src/constants/endpoints.ts`. Phần phụ huynh theo design doc; các API sau là đề xuất, backend chưa có: `GET /school` (thông tin công khai), vai trò trong kết quả `/auth/*`, `POST /auth/logout`, và nhóm `/teacher/*` (lớp, điểm danh, nhận xét, đơn nghỉ, thông báo). Khi backend sẵn sàng, đặt `VITE_USE_MOCK=false` trong `.env`.
+Đường dẫn API ở `src/constants/endpoints.ts`.
 
 ## Bắt đầu nhanh
 

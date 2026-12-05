@@ -47,11 +47,8 @@ export const SessionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const applyAuth = React.useCallback(
     (result: AuthResult): Role | null => {
       const activeRole = result.roles.length === 1 ? result.roles[0] : null;
-      if (result.needsPhone || result.roles.length === 0) {
-        // Giữ token để gọi /auth/phone, nhưng vẫn là khách cho tới khi khớp được số.
-        setApiToken(result.token);
-        return null;
-      }
+      // Chưa có token (cần số điện thoại hoặc số chưa có trong danh sách): vẫn là khách.
+      if (!result.token || !result.user || result.roles.length === 0) return null;
       save({ token: result.token, roles: result.roles, user: result.user, activeRole });
       return activeRole;
     },
