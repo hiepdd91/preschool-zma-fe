@@ -15,6 +15,7 @@ import {
   useSentAnnouncements,
   useTeacherLeaveRequests,
 } from '@/features/teacher/teacher.query';
+import { useTeacherCareNotes } from '@/features/care-notes/care-notes.query';
 
 const TodayStats: React.FC = () => {
   const navigate = useNavigate();
@@ -66,6 +67,8 @@ const TeacherHomePage: React.FC = () => {
   const { data: leaves = [] } = useTeacherLeaveRequests();
   const { data: sent = [] } = useSentAnnouncements();
   const pending = leaves.filter((r) => r.status === 'pending');
+  const { data: careNotes = [] } = useTeacherCareNotes(toISODate(today()));
+  const notesToDo = careNotes.filter((n) => n.status === 'pending');
 
   const shortcuts: Shortcut[] = [
     {
@@ -91,6 +94,14 @@ const TeacherHomePage: React.FC = () => {
       onClick: () => navigateForward(navigate, PATHS.TEACHER_LEAVE_REQUESTS),
     },
     {
+      key: 'care-notes',
+      label: 'Phụ huynh dặn',
+      icon: 'zi-reminder',
+      color: '#db2777',
+      badge: notesToDo.length,
+      onClick: () => navigateForward(navigate, PATHS.TEACHER_CARE_NOTES),
+    },
+    {
       key: 'announce',
       label: 'Gửi thông báo',
       icon: 'zi-send-solid',
@@ -107,6 +118,25 @@ const TeacherHomePage: React.FC = () => {
           Chào cô <span className="font-medium text-primary">{session?.user.name}</span>
         </span>
         <TodayStats />
+        {notesToDo.length > 0 && (
+          <div
+            onClick={() => navigateForward(navigate, PATHS.TEACHER_CARE_NOTES)}
+            className="bg-danger/5 border border-danger/20 rounded-xl p-4 flex items-center gap-3 cursor-pointer"
+          >
+            <Icon icon="zi-reminder" className="text-danger shrink-0" />
+            <div className="flex flex-col flex-1">
+              <span className="text-body-lg font-medium text-primary">
+                {notesToDo.length} lời dặn hôm nay chưa làm
+              </span>
+              <span className="text-body-md text-meta">
+                {notesToDo
+                  .map((n) => (n.giveAt ? `${n.childName} (${n.giveAt})` : n.childName))
+                  .join(', ')}
+              </span>
+            </div>
+            <Icon icon="zi-chevron-right" size={16} className="text-muted" />
+          </div>
+        )}
         {pending.length > 0 && (
           <div
             onClick={() => navigateForward(navigate, PATHS.TEACHER_LEAVE_REQUESTS)}

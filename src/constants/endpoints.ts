@@ -13,6 +13,8 @@ export const ENDPOINTS = {
   ATTENDANCES: (childId: number) => `/children/${childId}/attendances`,
   COMMENTS: (childId: number) => `/children/${childId}/comments`,
   INVOICES: (childId: number) => `/children/${childId}/invoices`,
+  CARE_NOTES: (childId: number) => `/children/${childId}/care-notes`,
+  CARE_NOTE: (childId: number, id: number) => `/children/${childId}/care-notes/${id}`,
 
   TEACHER_CLASSES: '/teacher/classes',
   TEACHER_ATTENDANCES: (classId: number) => `/teacher/classes/${classId}/attendances`,
@@ -20,4 +22,6 @@ export const ENDPOINTS = {
   TEACHER_LEAVE_REQUESTS: '/teacher/leave-requests',
   TEACHER_LEAVE_REQUEST: (id: number) => `/teacher/leave-requests/${id}`,
   TEACHER_ANNOUNCEMENTS: '/teacher/announcements',
+  TEACHER_CARE_NOTES: '/teacher/care-notes',
+  TEACHER_CARE_NOTE: (id: number) => `/teacher/care-notes/${id}`,
 } as const;
