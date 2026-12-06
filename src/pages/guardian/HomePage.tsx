@@ -136,6 +136,13 @@ const HomePage: React.FC = () => {
       onClick: () => navigateForward(navigate, PATHS.LEAVE_REQUESTS),
     },
     {
+      key: 'care-notes',
+      label: 'Dặn cô',
+      icon: 'zi-reminder',
+      color: '#db2777',
+      onClick: () => navigateForward(navigate, PATHS.CARE_NOTES),
+    },
+    {
       key: 'attendance',
       label: 'Điểm danh',
       icon: 'zi-check-circle',
@@ -176,7 +183,7 @@ const HomePage: React.FC = () => {
         <ChildSwitcher variant="card" />
         <TodayCard />
         <UnpaidBanner />
-        <ShortcutGrid items={shortcuts} />
+        <ShortcutGrid items={shortcuts} columns={4} />
 
         <div id="oaWidget" />
 

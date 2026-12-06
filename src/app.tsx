@@ -19,12 +19,15 @@ import LeaveRequestsPage from '@/pages/guardian/LeaveRequestsPage';
 import LeaveRequestCreatePage from '@/pages/guardian/LeaveRequestCreatePage';
 import AttendancePage from '@/pages/guardian/AttendancePage';
 import CommentsPage from '@/pages/guardian/CommentsPage';
+import CareNotesPage from '@/pages/guardian/CareNotesPage';
+import CareNoteCreatePage from '@/pages/guardian/CareNoteCreatePage';
 import TeacherHomePage from '@/pages/teacher/TeacherHomePage';
 import TeacherAttendancePage from '@/pages/teacher/TeacherAttendancePage';
 import TeacherLeaveRequestsPage from '@/pages/teacher/TeacherLeaveRequestsPage';
 import TeacherCommentsPage from '@/pages/teacher/TeacherCommentsPage';
 import TeacherAnnouncementsPage from '@/pages/teacher/TeacherAnnouncementsPage';
 import TeacherAnnouncementCreatePage from '@/pages/teacher/TeacherAnnouncementCreatePage';
+import TeacherCareNotesPage from '@/pages/teacher/TeacherCareNotesPage';
 import EmptyState from '@/components/EmptyState';
 import Header from '@/components/Header';
 import {
@@ -212,6 +215,8 @@ const AnimatedRoutes: React.FC = () => {
             />
             <Route path={PATHS.ATTENDANCE} element={guardian(<AttendancePage />)} />
             <Route path={PATHS.COMMENTS} element={guardian(<CommentsPage />)} />
+            <Route path={PATHS.CARE_NOTES} element={guardian(<CareNotesPage />)} />
+            <Route path={PATHS.CARE_NOTE_CREATE} element={guardian(<CareNoteCreatePage />)} />
 
             <Route path={PATHS.TEACHER_ATTENDANCE} element={teacher(<TeacherAttendancePage />)} />
             <Route
@@ -227,6 +232,7 @@ const AnimatedRoutes: React.FC = () => {
               path={PATHS.TEACHER_ANNOUNCEMENT_CREATE}
               element={teacher(<TeacherAnnouncementCreatePage />)}
             />
+            <Route path={PATHS.TEACHER_CARE_NOTES} element={teacher(<TeacherCareNotesPage />)} />
 
             <Route
               path="*"
