@@ -16,11 +16,16 @@ import type { CareNote, CareNoteUpdate } from '@/features/care-notes/care-notes.
 const TeacherCareNotesPage: React.FC = () => {
   const { openSnackbar } = useSnackbar();
   const [day, setDay] = React.useState<Date>(today());
-  const { data = [], isLoading } = useTeacherCareNotes(toISODate(day));
+  const { data = [], isLoading, isError, refetch } = useTeacherCareNotes(toISODate(day));
   const update = useUpdateTeacherCareNote();
   const [tab, setTab] = React.useState<'pending' | 'done'>('pending');
   const [confirming, setConfirming] = React.useState<CareNote | null>(null);
   const [note, setNote] = React.useState('');
+
+  const open = (n: CareNote | null): void => {
+    setConfirming(n);
+    setNote('');
+  };
 
   const items = data.filter((n) => n.status === tab);
   const pendingCount = data.filter((n) => n.status === 'pending').length;
@@ -31,8 +36,7 @@ const TeacherCareNotesPage: React.FC = () => {
       { id: n.id, update: body },
       {
         onSuccess: () => {
-          setConfirming(null);
-          setNote('');
+          open(null);
           openSnackbar({
             text:
               body.status === 'done' ? 'Đã báo phụ huynh là cô đã làm' : 'Đã chuyển lại chưa làm',
@@ -60,7 +64,22 @@ const TeacherCareNotesPage: React.FC = () => {
       </div>
       <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-3">
         {isLoading && <Loading />}
-        {!isLoading && items.length === 0 && (
+        {isError && (
+          <EmptyState
+            icon="zi-warning-circle"
+            title="Chưa tải được lời dặn"
+            description="Cô kiểm tra mạng rồi thử lại nhé."
+          />
+        )}
+        {isError && (
+          <button
+            onClick={() => refetch()}
+            className="self-center px-4 py-2 bg-brand border-none rounded-full text-body-md font-medium text-white cursor-pointer"
+          >
+            Thử lại
+          </button>
+        )}
+        {!isLoading && !isError && items.length === 0 && (
           <EmptyState
             icon="zi-check-circle"
             title={tab === 'pending' ? 'Không còn lời dặn nào cần làm' : 'Chưa làm lời dặn nào'}
@@ -75,7 +94,7 @@ const TeacherCareNotesPage: React.FC = () => {
           >
             {n.status === 'pending' ? (
               <button
-                onClick={() => setConfirming(n)}
+                onClick={() => open(n)}
                 disabled={update.isPending}
                 className="py-2 bg-brand border-none rounded-full text-body-md font-medium text-white cursor-pointer disabled:opacity-60"
               >
@@ -96,7 +115,7 @@ const TeacherCareNotesPage: React.FC = () => {
 
       <Sheet
         visible={!!confirming}
-        onClose={() => setConfirming(null)}
+        onClose={() => open(null)}
         autoHeight
         mask
         handler

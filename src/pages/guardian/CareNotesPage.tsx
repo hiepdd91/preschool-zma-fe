@@ -17,7 +17,7 @@ const CareNotesPage: React.FC = () => {
   const navigate = useNavigate();
   const { openSnackbar } = useSnackbar();
   const { child } = useSelectedChild();
-  const { data = [], isLoading } = useCareNotes(child?.id);
+  const { data = [], isLoading, isError, refetch } = useCareNotes(child?.id);
   const remove = useDeleteCareNote(child?.id ?? 0);
 
   const withdraw = (id: number): void =>
@@ -37,7 +37,22 @@ const CareNotesPage: React.FC = () => {
       <ChildSwitcher />
       <div className="flex-1 overflow-y-auto px-4 pt-3 pb-24 flex flex-col gap-3">
         {isLoading && <Loading />}
-        {!isLoading && data.length === 0 && (
+        {isError && (
+          <EmptyState
+            icon="zi-warning-circle"
+            title="Chưa tải được lời dặn"
+            description="Bố mẹ kiểm tra mạng rồi thử lại nhé."
+          />
+        )}
+        {isError && (
+          <button
+            onClick={() => refetch()}
+            className="self-center px-4 py-2 bg-brand border-none rounded-full text-body-md font-medium text-white cursor-pointer"
+          >
+            Thử lại
+          </button>
+        )}
+        {!isLoading && !isError && data.length === 0 && (
           <EmptyState
             icon="zi-reminder"
             title="Chưa có lời dặn nào"
