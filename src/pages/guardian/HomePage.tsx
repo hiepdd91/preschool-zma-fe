@@ -19,6 +19,7 @@ import { useAttendances } from '@/features/attendance/attendance.query';
 import { ATTENDANCE_LABELS } from '@/features/attendance/attendance.labels';
 import { useComments } from '@/features/comments/comments.query';
 import { useInvoices } from '@/features/invoices/invoices.query';
+import { isOpen } from '@/features/invoices/invoices.types';
 import { isWeekend, toISODate, toMonthKey, today } from '@/lib/date';
 import { formatVND } from '@/lib/money';
 import { chatOnZalo } from '@/lib/zalo';
@@ -73,9 +74,9 @@ const UnpaidBanner: React.FC = () => {
   const navigate = useNavigate();
   const { child } = useSelectedChild();
   const { data: invoices = [] } = useInvoices(child?.id);
-  const unpaid = invoices.filter((i) => i.status === 'unpaid');
+  const unpaid = invoices.filter(isOpen);
   if (unpaid.length === 0) return null;
-  const total = unpaid.reduce((sum, i) => sum + i.total, 0);
+  const total = unpaid.reduce((sum, i) => sum + i.remaining, 0);
 
   return (
     <div
