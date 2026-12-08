@@ -11,14 +11,15 @@ import { formatDate } from '@/lib/date';
 import { formatVND } from '@/lib/money';
 import { useSelectedChild } from '@/features/me/selected-child';
 import { useInvoices } from '@/features/invoices/invoices.query';
+import { isOpen, statusOf } from '@/features/invoices/invoices.types';
 
 const FeesPage: React.FC = () => {
   const navigate = useNavigate();
   const { child } = useSelectedChild();
   const { data = [], isLoading } = useInvoices(child?.id);
-  const unpaid = data.filter((i) => i.status === 'unpaid');
-  const paid = data.filter((i) => i.status === 'paid');
-  const due = unpaid.reduce((sum, i) => sum + i.total, 0);
+  const unpaid = data.filter(isOpen);
+  const paid = data.filter((i) => !isOpen(i));
+  const due = unpaid.reduce((sum, i) => sum + i.remaining, 0);
 
   return (
     <Page className="bg-surface">
@@ -30,7 +31,9 @@ const FeesPage: React.FC = () => {
             <span className="text-body-md opacity-80">Cần đóng</span>
             <span className="text-[1.75rem] font-semibold leading-9">{formatVND(due)}</span>
             <span className="text-body-sm opacity-80">
-              {unpaid.length > 0 ? `${unpaid.length} khoản chưa đóng` : 'Bé đã đóng đủ các khoản'}
+              {unpaid.length > 0
+                ? `${unpaid.length} khoản chưa đóng đủ`
+                : 'Bé đã đóng đủ các khoản'}
             </span>
           </div>
         )}
@@ -48,16 +51,16 @@ const FeesPage: React.FC = () => {
               <span className="text-body-sm text-muted">
                 {inv.status === 'paid' && inv.paidAt
                   ? `Đã đóng ngày ${formatDate(inv.paidAt.slice(0, 10))}`
-                  : `Hạn đóng ${formatDate(inv.dueDate)}`}
+                  : inv.status === 'partial'
+                    ? `Đã đóng ${formatVND(inv.paidAmount)}, hạn ${formatDate(inv.dueDate)}`
+                    : `Hạn đóng ${formatDate(inv.dueDate)}`}
               </span>
             </div>
             <div className="flex flex-col items-end gap-1">
               <span className="text-body-lg font-semibold text-primary">
-                {formatVND(inv.total)}
+                {formatVND(isOpen(inv) ? inv.remaining : inv.total)}
               </span>
-              <StatusBadge tone={inv.status === 'paid' ? 'success' : 'warning'}>
-                {inv.status === 'paid' ? 'Đã đóng' : 'Chưa đóng'}
-              </StatusBadge>
+              <StatusBadge tone={statusOf(inv).tone}>{statusOf(inv).label}</StatusBadge>
             </div>
             <Icon icon="zi-chevron-right" size={16} className="text-muted" />
           </div>

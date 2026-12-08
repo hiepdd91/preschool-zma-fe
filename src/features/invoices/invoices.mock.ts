@@ -22,42 +22,58 @@ const invoice = (
   childId: number,
   monthOffset: number,
   items: InvoiceItem[],
-  paid: boolean
+  paidAmount: number | 'all'
 ): Invoice => {
   const now = today();
   const month = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
   const period = toMonthKey(month);
   const total = items.reduce((sum, i) => sum + i.amount, 0);
-  const code = `HP${period.replace('-', '')}${String(id).padStart(4, '0')}`;
+  const paid = paidAmount === 'all' ? total : paidAmount;
+  const remaining = Math.max(total - paid, 0);
+  const code = `HP${String(id).padStart(6, '0')}`;
+  const paidOn = toISODate(new Date(month.getFullYear(), month.getMonth(), 6));
+  const dueDate = toISODate(new Date(month.getFullYear(), month.getMonth(), 10));
   return {
     id,
     childId,
     period,
     title: `Học phí tháng ${month.getMonth() + 1}/${month.getFullYear()}`,
     total,
-    dueDate: toISODate(new Date(month.getFullYear(), month.getMonth(), 10)),
-    status: paid ? 'paid' : 'unpaid',
-    paidAt: paid ? new Date(month.getFullYear(), month.getMonth(), 6).toISOString() : null,
+    paidAmount: paid,
+    remaining,
+    dueDate,
+    status: remaining === 0 ? 'paid' : paid > 0 ? 'partial' : 'unpaid',
+    isOverdue: remaining > 0 && dueDate < toISODate(now),
+    paidAt:
+      remaining === 0 ? new Date(month.getFullYear(), month.getMonth(), 6).toISOString() : null,
     note: null,
     items,
-    transfer: transfer(code, total),
+    payments: paid > 0 ? [{ paidOn, amount: paid, method: 'transfer' }] : [],
+    transfer: remaining > 0 ? transfer(code, remaining) : null,
   };
 };
 
 const anItems: InvoiceItem[] = [
-  { name: 'Học phí', amount: 3_500_000 },
-  { name: 'Tiền ăn (22 ngày)', amount: 770_000 },
-  { name: 'Năng khiếu vẽ', amount: 300_000 },
+  { name: 'Học phí', kind: 'charge', amount: 3_500_000, note: null },
+  { name: 'Tiền ăn', kind: 'charge', amount: 770_000, note: '22 ngày học × 35.000đ' },
+  { name: 'Năng khiếu vẽ', kind: 'charge', amount: 300_000, note: null },
+  {
+    name: 'Hoàn tiền ăn tháng trước',
+    kind: 'refund',
+    amount: -105_000,
+    note: '3 ngày nghỉ × 35.000đ',
+  },
 ];
 const ngocItems: InvoiceItem[] = [
-  { name: 'Học phí', amount: 3_800_000 },
-  { name: 'Tiền ăn (22 ngày)', amount: 770_000 },
+  { name: 'Học phí', kind: 'charge', amount: 3_800_000, note: null },
+  { name: 'Tiền ăn', kind: 'charge', amount: 770_000, note: '22 ngày học × 35.000đ' },
+  { name: 'Giảm anh chị em', kind: 'discount', amount: -380_000, note: '10% của Học phí' },
 ];
 
 export const invoicesMock: Invoice[] = [
-  invoice(103, 1, 0, anItems, false),
-  invoice(102, 1, -1, anItems, true),
-  invoice(101, 1, -2, anItems, true),
-  invoice(203, 2, 0, ngocItems, false),
-  invoice(202, 2, -1, ngocItems, true),
+  invoice(103, 1, 0, anItems, 0),
+  invoice(102, 1, -1, anItems, 'all'),
+  invoice(101, 1, -2, anItems, 'all'),
+  invoice(203, 2, 0, ngocItems, 2_000_000),
+  invoice(202, 2, -1, ngocItems, 'all'),
 ];

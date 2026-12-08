@@ -11,6 +11,7 @@ import { formatVND } from '@/lib/money';
 import { copyText } from '@/lib/zalo';
 import { useSelectedChild } from '@/features/me/selected-child';
 import { useInvoices } from '@/features/invoices/invoices.query';
+import { isOpen, statusOf } from '@/features/invoices/invoices.types';
 
 const CopyRow: React.FC<{
   label: string;
@@ -41,7 +42,7 @@ const FeeDetailPage: React.FC = () => {
   };
 
   const saveQr = (): void => {
-    if (!inv) return;
+    if (!inv?.transfer) return;
     saveImageToGallery({ imageUrl: inv.transfer.qrImageUrl })
       .then(() => openSnackbar({ text: 'Đã lưu mã QR vào máy', type: 'success' }))
       .catch(() =>
@@ -62,18 +63,23 @@ const FeeDetailPage: React.FC = () => {
             <div className="bg-white rounded-xl p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <span className="text-body-md text-meta">{child?.name}</span>
-                <StatusBadge tone={inv.status === 'paid' ? 'success' : 'warning'}>
-                  {inv.status === 'paid' ? 'Đã đóng' : 'Chưa đóng'}
-                </StatusBadge>
+                <StatusBadge tone={statusOf(inv).tone}>{statusOf(inv).label}</StatusBadge>
               </div>
               <div className="flex flex-col">
-                {inv.items.map((item) => (
+                {inv.items.map((item, index) => (
                   <div
-                    key={item.name}
-                    className="flex justify-between py-2 border-b border-divider"
+                    key={index}
+                    className="flex justify-between gap-3 py-2 border-b border-divider"
                   >
-                    <span className="text-body-md text-secondary">{item.name}</span>
-                    <span className="text-body-md text-primary">{formatVND(item.amount)}</span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-body-md text-secondary">{item.name}</span>
+                      {item.note && <span className="text-body-sm text-muted">{item.note}</span>}
+                    </div>
+                    <span
+                      className={`text-body-md shrink-0 ${item.amount < 0 ? 'text-success' : 'text-primary'}`}
+                    >
+                      {formatVND(item.amount)}
+                    </span>
                   </div>
                 ))}
                 <div className="flex justify-between pt-3">
@@ -82,6 +88,23 @@ const FeeDetailPage: React.FC = () => {
                     {formatVND(inv.total)}
                   </span>
                 </div>
+                {inv.payments.map((p, index) => (
+                  <div key={index} className="flex justify-between pt-2">
+                    <span className="text-body-md text-secondary">
+                      Đã đóng ngày {formatDate(p.paidOn.slice(0, 10))}
+                      {p.method === 'cash' ? ' (tiền mặt)' : ''}
+                    </span>
+                    <span className="text-body-md text-success">-{formatVND(p.amount)}</span>
+                  </div>
+                ))}
+                {isOpen(inv) && inv.payments.length > 0 && (
+                  <div className="flex justify-between pt-2">
+                    <span className="text-body-lg font-medium text-primary">Còn phải đóng</span>
+                    <span className="text-title-md font-semibold text-primary">
+                      {formatVND(inv.remaining)}
+                    </span>
+                  </div>
+                )}
               </div>
               <span className="text-body-sm text-muted">
                 {inv.status === 'paid' && inv.paidAt
@@ -91,7 +114,13 @@ const FeeDetailPage: React.FC = () => {
               {inv.note && <span className="text-body-md text-secondary">{inv.note}</span>}
             </div>
 
-            {inv.status === 'unpaid' && (
+            {isOpen(inv) && !inv.transfer && (
+              <div className="bg-white rounded-xl p-4 text-body-md text-secondary">
+                Nhà trường chưa cập nhật tài khoản nhận chuyển khoản. Bố mẹ liên hệ kế toán để đóng{' '}
+                {formatVND(inv.remaining)} giúp nhé.
+              </div>
+            )}
+            {isOpen(inv) && inv.transfer && (
               <div className="bg-white rounded-xl p-4 flex flex-col gap-3">
                 <span className="text-title-md font-medium text-primary">Chuyển khoản</span>
                 <div className="flex flex-col items-center gap-2">
@@ -124,15 +153,15 @@ const FeeDetailPage: React.FC = () => {
                   </div>
                   <CopyRow
                     label="Số tiền"
-                    value={String(inv.total)}
-                    display={formatVND(inv.total)}
+                    value={String(inv.remaining)}
+                    display={formatVND(inv.remaining)}
                     onCopy={copy}
                   />
                   <CopyRow label="Nội dung" value={inv.transfer.content} onCopy={copy} />
                 </div>
                 <p className="text-body-sm text-muted m-0">
                   Bố mẹ giữ nguyên nội dung chuyển khoản để kế toán đối chiếu. Trạng thái sẽ chuyển
-                  sang "Đã đóng" sau khi nhà trường xác nhận.
+                  sang "Đã đóng" sau khi nhà trường xác nhận đã nhận đủ tiền.
                 </p>
               </div>
             )}
